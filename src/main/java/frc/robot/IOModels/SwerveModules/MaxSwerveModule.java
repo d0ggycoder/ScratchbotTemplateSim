@@ -11,6 +11,7 @@ import frc.robot.IOModels.Motors.SparkMaxMotor;
 import org.ironmaple.simulation.drivesims.SwerveModuleSimulation;
 import org.ironmaple.simulation.drivesims.configs.SwerveModuleSimulationConfig;
 import org.ironmaple.simulation.motorsims.SimulatedMotorController;
+import org.littletonrobotics.junction.Logger;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
@@ -153,6 +154,8 @@ public class MaxSwerveModule implements SwerveModuleIO{
         private final PIDController steerController;
         private final MotorConfig driveConfig;
         private final MotorConfig steerConfig;
+        private final int driveMotorID;
+        private final int steerMotorID;
 
         public SimulatedMaxSwerveModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig){
             moduleSimulation = new SwerveModuleSimulation(new SwerveModuleSimulationConfig(
@@ -173,6 +176,11 @@ public class MaxSwerveModule implements SwerveModuleIO{
             steerController.enableContinuousInput(-Math.PI, Math.PI);
             this.driveConfig = driveConfig;
             this.steerConfig = steerConfig;
+            this.driveMotorID=drivingMotorID;
+            this.steerMotorID = steerMotorID;
+
+            if(this.driveConfig.name == null) this.driveConfig.withName("DriveMotor"+drivingMotorID);
+            if(this.steerConfig.name == null) this.steerConfig.withName("SteerMotor"+steerMotorID);
         }
 
         @Override
@@ -192,13 +200,17 @@ public class MaxSwerveModule implements SwerveModuleIO{
             double curDriveSpeed = moduleSimulation.getDriveWheelFinalSpeed().in(RadiansPerSecond);
             double driveSignal = Math.signum(curDriveSpeed)*driveConfig.kPIDVel[3]+curDriveSpeed*driveConfig.kPIDVel[4]+driveController.calculate(state.speedMetersPerSecond);
             driveSignal = MathUtil.clamp(driveSignal,-1,1);
-            System.out.println(driveSignal);
             driveMotor.requestVoltage(Volts.of(driveSignal*RobotController.getBatteryVoltage()));
 
             double curSteerSpeed = moduleSimulation.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
             double steerSignal = Math.signum(curSteerSpeed)*steerConfig.kPIDPos[3]+curDriveSpeed*steerConfig.kPIDVel[4]+steerController.calculate(state.angle.getRadians());
             steerSignal = MathUtil.clamp(steerSignal,-1,1);
             steerMotor.requestVoltage(Volts.of(steerSignal*RobotController.getBatteryVoltage()));
+
+            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/"+driveConfig.name+"/Raw",driveSignal);
+            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/"+steerConfig.name+"/Raw",steerSignal);
+            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/"+driveConfig.name+"/AppliedVoltage",driveMotor.getAppliedVoltage());
+            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/"+steerConfig.name+"/AppliedVoltage",steerMotor.getAppliedVoltage());
         }
 
         public SwerveModuleState getSwerveModuleState(){

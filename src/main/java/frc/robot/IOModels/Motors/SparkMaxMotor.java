@@ -26,12 +26,13 @@ public class SparkMaxMotor implements MotorIO{
         }
     }
 
-    private SparkMax motor;
-    private SparkMaxConfig config;
-    private RelativeEncoder encoder;
+    private final SparkMax motor;
+    private final SparkMaxConfig config;
+    private final MotorConfig motorConfig;
+    private final RelativeEncoder encoder;
+    private final SparkClosedLoopController controller;
+    private final int id;
     private ControlMode mode;
-    private SparkClosedLoopController controller;
-    private int id;
 
     public SparkMaxMotor(int id, MotorConfig config){
         MotorType motorType = null;
@@ -57,6 +58,11 @@ public class SparkMaxMotor implements MotorIO{
         this.id = id;
         this.motor = new SparkMax(id, motorType);
         this.config = new SparkMaxConfig();
+        this.motorConfig=config;
+
+        if(motorConfig.name == null){
+            motorConfig.withName(Integer.valueOf(id).toString());
+        }
 
         this.config
             .smartCurrentLimit(config.currentLimit)

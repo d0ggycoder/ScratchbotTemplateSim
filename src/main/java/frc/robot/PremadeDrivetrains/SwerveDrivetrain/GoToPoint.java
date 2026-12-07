@@ -33,6 +33,7 @@ public class GoToPoint extends Command{
         this.speedSupplier= speedSupplier;
 
         initialSpeedState = getSpeedState();
+        addRequirements(Drivetrain.getInstance());
     }
 
     private double getDistance(){

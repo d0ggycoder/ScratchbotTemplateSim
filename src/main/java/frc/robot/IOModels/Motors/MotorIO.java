@@ -33,8 +33,21 @@ public interface MotorIO {
         public double velocityConversionFactor = 1;
         public MotorType motorType;
         public int currentLimit = 60;
+        public String name;
         
         public MotorConfig(){}
+
+        /**
+         * Sets the name of this configuration object <p>
+         * This should automatically be set to the motor ID by the motor constructor
+         * if not explicitly set otherwise  
+         * @param name The name to set in logging
+         * @return This object for method chaining
+         */
+        public MotorConfig withName(String name){
+            this.name = name;
+            return this;
+        }
 
         /**
          * Sets the positional PID coefficients of this configuration object <p>

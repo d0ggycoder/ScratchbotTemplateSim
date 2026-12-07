@@ -26,12 +26,13 @@ public class SparkFlexMotor implements MotorIO{
         }
     }
 
-    private SparkFlex motor;
-    private SparkFlexConfig config;
-    private RelativeEncoder encoder;
+    private final SparkFlex motor;
+    private final SparkFlexConfig config;
+    private final MotorConfig motorConfig;
+    private final RelativeEncoder encoder;
+    private final SparkClosedLoopController controller;
+    private final int id;
     private ControlMode mode;
-    private SparkClosedLoopController controller;
-    private int id;
 
     public SparkFlexMotor(int id, MotorConfig config){
         MotorType motorType = null;
@@ -57,6 +58,11 @@ public class SparkFlexMotor implements MotorIO{
         this.id = id;
         this.motor = new SparkFlex(id, motorType);
         this.config = new SparkFlexConfig();
+        this.motorConfig=config;
+
+        if(motorConfig.name == null){
+            motorConfig.withName(Integer.valueOf(id).toString());
+        }
 
         this.config
             .smartCurrentLimit(config.currentLimit)

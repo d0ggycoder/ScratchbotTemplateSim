@@ -85,6 +85,10 @@ public class Drivetrain extends SubsystemBase{
 
     public void setSwerveStates(double vx, double vy, double vomega, boolean fieldRelative){
         // What to multiply the speeds by in order to keep them in the drive speed range
+        StackWalker walker = StackWalker.getInstance();
+        String caller = walker.walk(frames -> frames.skip(1).findFirst().map(frame->frame.getClassName()+"."+frame.getMethodName()).orElse("Unknown"));
+        System.out.println(caller+": "+vx+" "+vy);
+
         double descale = Math.min(1.0,DrivetrainConstants.maxDriveSpeed/Math.sqrt(vx*vx+vy*vy));
         vx*=descale;
         vy*=descale;
@@ -94,7 +98,8 @@ public class Drivetrain extends SubsystemBase{
         ChassisSpeeds requestedSpeeds = 
             fieldRelative ? ChassisSpeeds.fromFieldRelativeSpeeds(vx, vy, vomega, poseSupplier.get().getRotation()) 
             : new ChassisSpeeds(vx,vy,vomega);
-        
+
+        Logger.recordOutput("Drivetrain/Inputs/RequestedSpeeds",requestedSpeeds);
         SwerveModuleState[] requestedStates = kinematics.toSwerveModuleStates(requestedSpeeds);
         for(int i=0;i<swerveModules.length;i++){
             Logger.recordOutput("Drivetrain/Inputs/SwerveModules/Module"+i,requestedStates[i]);
