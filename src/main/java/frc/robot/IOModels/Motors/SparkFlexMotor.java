@@ -15,7 +15,7 @@ import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import edu.wpi.first.units.measure.Voltage;
 
 public class SparkFlexMotor implements MotorIO{
-    private static enum ControlMode{
+    public static enum ControlMode{
         kPosition(0),
         kVelocity(1);
         private final int val;
@@ -27,11 +27,12 @@ public class SparkFlexMotor implements MotorIO{
     }
 
     private final SparkFlex motor;
-    private final SparkFlexConfig config;
-    private final MotorConfig motorConfig;
+    private final SparkFlexConfig config;    
     private final RelativeEncoder encoder;
     private final SparkClosedLoopController controller;
     private final int id;
+
+    private MotorConfig motorConfig;
     private ControlMode mode;
 
     public SparkFlexMotor(int id, MotorConfig config){
@@ -58,10 +59,11 @@ public class SparkFlexMotor implements MotorIO{
         this.id = id;
         this.motor = new SparkFlex(id, motorType);
         this.config = new SparkFlexConfig();
-        this.motorConfig=config;
 
-        if(motorConfig.name == null){
-            motorConfig.withName(Integer.valueOf(id).toString());
+        if(config.name == null){
+            motorConfig = config.withName(Integer.valueOf(id).toString());
+        } else {
+            motorConfig = config;
         }
 
         this.config
@@ -82,8 +84,8 @@ public class SparkFlexMotor implements MotorIO{
                 ControlMode.kPosition.slot
             )
             .feedForward
-                .kV(config.kPIDPos[3], ControlMode.kPosition.slot)
-                .kS(config.kPIDPos[4], ControlMode.kPosition.slot);
+                .kS(config.kPIDPos[3], ControlMode.kPosition.slot)
+                .kV(config.kPIDPos[4], ControlMode.kPosition.slot);
         this.config.closedLoop
             .feedbackSensor(FeedbackSensor.kPrimaryEncoder)
             .minOutput(-1, ControlMode.kVelocity.slot)
@@ -95,8 +97,8 @@ public class SparkFlexMotor implements MotorIO{
                 ControlMode.kVelocity.slot
             )
             .feedForward
-                .kV(config.kPIDVel[3], ControlMode.kVelocity.slot)
-                .kS(config.kPIDVel[4], ControlMode.kVelocity.slot);
+                .kS(config.kPIDVel[3], ControlMode.kVelocity.slot)
+                .kV(config.kPIDVel[4], ControlMode.kVelocity.slot);
         
         this.motor.configure(this.config, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
         this.encoder = motor.getEncoder();
@@ -138,5 +140,33 @@ public class SparkFlexMotor implements MotorIO{
     @Override
     public double getVoltage(){
         return motor.getAppliedOutput()*motor.getBusVoltage();
+    }
+
+    public void updatePID(double[] kPID, ControlMode mode){
+        if(mode == ControlMode.kPosition){
+            motorConfig = motorConfig.withPositionPID(kPID);
+        } else if(mode == ControlMode.kVelocity){
+            motorConfig = motorConfig.withVeloctiyPID(kPID);
+        }
+        this.config.closedLoop.pid(
+            kPID[0],
+            kPID[1],
+            kPID[2],
+            mode.slot)
+        .feedForward
+            .kS(kPID[4],mode.slot)
+            .kV(kPID[5],mode.slot);
+    }
+
+    public void updatePID(double[] kPID){
+        updatePID(kPID, mode);
+    }
+
+    public MotorConfig getMotorConfig(){
+        return motorConfig;
+    }
+
+    public ControlMode getControlMode(){
+        return mode;
     }
 }

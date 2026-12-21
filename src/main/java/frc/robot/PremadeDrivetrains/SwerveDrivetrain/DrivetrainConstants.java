@@ -20,12 +20,12 @@ public class DrivetrainConstants {
     public static final double driveVelocityI = 0;
     public static final double driveVelocityD = 0.04;
 
-    public static final MotorConfig steerMotorConfig = MaxSwerveModule.getDefaultSteerMotorConfig().withPositionPID(
+    public static final MotorConfig steerMotorConfig = MaxSwerveModule.kDefaultSteerMotorConfig.withPositionPID(
         steerPositionP,
         steerPositionI,
         steerPositionD   
     );
-    public static final MotorConfig driveMotorConfig = MaxSwerveModule.getDefaultDriveMotorConfig().withVelocityPID(
+    public static final MotorConfig driveMotorConfig = MaxSwerveModule.kDefaultDriveMotorConfig.withVelocityPID(
         steerPositionP,
         steerPositionI,
         steerPositionD

@@ -36,21 +36,17 @@ public class MaxSwerveModule implements SwerveModuleIO{
     private static final double drivingEncoderPositionFactor = wheelCircumference * driveRatio;
     private static final double drivingEncoderVelocityFactor = wheelCircumference * driveRatio / 60;
 
-    public static MotorConfig getDefaultDriveMotorConfig(){
-        return new MotorConfig()
-            .withPositionConversionFactor(drivingEncoderPositionFactor)
-            .withVelocityConversionFactor(drivingEncoderVelocityFactor)
-            .withIdleMode(null)
-            .withPoseWrapping(false);
-    }
-
-    public static MotorConfig getDefaultSteerMotorConfig(){
-        return new MotorConfig()
-            .withPositionConversionFactor(2*Math.PI)
-            .withVelocityConversionFactor(2*Math.PI/60)
-            .withIdleMode(null)
-            .withPoseWrapping(false);
-    }
+    public static final MotorConfig kDefaultDriveMotorConfig = new MotorConfig()
+        .withPositionConversionFactor(drivingEncoderPositionFactor)
+        .withVelocityConversionFactor(drivingEncoderVelocityFactor)
+        .withIdleMode(null)
+        .withPoseWrapping(false);
+    
+    public static final MotorConfig kDefaultSteerMotorConfig = new MotorConfig()
+        .withPositionConversionFactor(2*Math.PI)
+        .withVelocityConversionFactor(2*Math.PI/60)
+        .withIdleMode(null)
+        .withPoseWrapping(false);
 
     private final SwerveModuleIO module;
 
@@ -152,8 +148,8 @@ public class MaxSwerveModule implements SwerveModuleIO{
         private final SimulatedMotorController.GenericMotorController steerMotor;
         private final PIDController driveController;
         private final PIDController steerController;
-        private final MotorConfig driveConfig;
-        private final MotorConfig steerConfig;
+        private MotorConfig driveConfig;
+        private MotorConfig steerConfig;
         private final int driveMotorID;
         private final int steerMotorID;
 
@@ -179,8 +175,8 @@ public class MaxSwerveModule implements SwerveModuleIO{
             this.driveMotorID=drivingMotorID;
             this.steerMotorID = steerMotorID;
 
-            if(this.driveConfig.name == null) this.driveConfig.withName("DriveMotor"+drivingMotorID);
-            if(this.steerConfig.name == null) this.steerConfig.withName("SteerMotor"+steerMotorID);
+            if(this.driveConfig.name == null) this.driveConfig = this.driveConfig.withName("DriveMotor"+drivingMotorID);
+            if(this.steerConfig.name == null) this.steerConfig = this.steerConfig.withName("SteerMotor"+steerMotorID);
         }
 
         @Override
