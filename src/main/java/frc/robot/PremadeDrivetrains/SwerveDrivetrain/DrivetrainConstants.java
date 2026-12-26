@@ -62,4 +62,5 @@ public class DrivetrainConstants {
     public static final double defaultTurnSpeed = 2*Math.PI;
 
     public static final double maxAcceleration = 5;
+    public static final double maxTurnAcceleration = Math.PI;
 }
