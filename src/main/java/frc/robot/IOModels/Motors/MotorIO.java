@@ -1,19 +1,36 @@
 package frc.robot.IOModels.Motors;
 
-import edu.wpi.first.math.geometry.Pose2d;
+import java.util.HashSet;
+
+import org.littletonrobotics.junction.AutoLog;
+
 import edu.wpi.first.units.measure.Voltage;
+import edu.wpi.first.wpilibj.Alert;
+import edu.wpi.first.wpilibj.Alert.AlertType;
 
 public interface MotorIO {
+    @AutoLog
+    public static class MotorInputs{
+        double velocity;
+        double position;
+        double voltage;
+        double current;
+    }
     public void setVelocityPID(double vel);
     public void setPositionPID(double pos);
     public void setEncoderPos(double pos);
     public void setVoltage(Voltage volts);
 
-    public double getVelocity();
-    public double getPosition();
-    public double getVoltage();
+    public double getVelocityRadPerSec();
+    public double getPositionRad();
+    public double getVoltageVolts();
+    public double getCurrentAmps();
+
+    public void updateInputs(MotorInputs inputs);
 
     public static class MotorConfig{
+        private static final HashSet<String> takenNames = new HashSet<>();
+
         public static enum IdleMode{
             kCoast,
             kBrake;
@@ -74,6 +91,9 @@ public interface MotorIO {
          * @return The new object
          */
         public MotorConfig withName(String name){
+            if(takenNames.contains(name) ){
+                new Alert("Motor Name: "+name+" already in use",AlertType.kWarning).set(true);
+            }
             MotorConfig ret = new MotorConfig(this);
             ret.name = name;
             return this;

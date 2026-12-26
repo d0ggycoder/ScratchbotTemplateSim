@@ -31,6 +31,7 @@ public class SparkMaxMotor implements MotorIO{
     private final RelativeEncoder encoder;
     private final SparkClosedLoopController controller;
     private final int id;
+    private final MotorInputsAutoLogged inputs = new MotorInputsAutoLogged();
 
     private MotorConfig motorConfig;
     private ControlMode mode;
@@ -103,6 +104,7 @@ public class SparkMaxMotor implements MotorIO{
         this.motor.configure(this.config, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
         this.encoder = motor.getEncoder();
         this.controller = motor.getClosedLoopController();
+        
     }
 
     @Override
@@ -128,20 +130,33 @@ public class SparkMaxMotor implements MotorIO{
     }
 
     @Override
-    public double getVelocity(){
-        return encoder.getVelocity();
+    public double getVelocityRadPerSec(){
+        return inputs.velocity;
     }
 
     @Override
-    public double getPosition(){
-        return encoder.getPosition();
+    public double getPositionRad(){
+        return inputs.position;
     }
 
     @Override
-    public double getVoltage(){
-        return motor.getAppliedOutput()*motor.getBusVoltage();
+    public double getVoltageVolts(){
+        return inputs.voltage;
     }
 
+    @Override
+    public double getCurrentAmps(){
+        return inputs.current;
+    }
+
+    @Override
+    public void updateInputs(MotorInputs inputs) {
+        inputs.current = motor.getOutputCurrent();
+        inputs.voltage = motor.getAppliedOutput()*motor.getBusVoltage();
+        inputs.position = encoder.getPosition();
+        inputs.velocity = encoder.getVelocity();
+    }
+    
     public void updatePID(double[] kPID, ControlMode mode){
         if(mode == ControlMode.kPosition){
             motorConfig = motorConfig.withPositionPID(kPID);

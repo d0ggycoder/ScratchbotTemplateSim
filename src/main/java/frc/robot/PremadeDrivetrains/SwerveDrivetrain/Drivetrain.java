@@ -19,17 +19,17 @@ import frc.robot.Robot;
 import frc.robot.Components.PositionComponent;
 import frc.robot.IOModels.Gyros.NavX2Gyro;
 import frc.robot.IOModels.SwerveModules.MaxSwerveModule;
-import frc.robot.IOModels.SwerveModules.SwerveModuleIO;
+import frc.robot.IOModels.SwerveModules.SwerveModule;
 
 public class Drivetrain extends SubsystemBase{
     private static Drivetrain instance;
 
     private final SwerveDriveKinematics kinematics;
-    private final SwerveModuleIO[] swerveModules;
+    private final SwerveModule[] swerveModules;
     private final Supplier<Pose2d> poseSupplier;
     private SwerveDriveSimulation sim;
     
-    private Drivetrain(SwerveDriveKinematics kinematics, SwerveModuleIO[] swerveModules, Supplier<Pose2d> poseSupplier){
+    private Drivetrain(SwerveDriveKinematics kinematics, SwerveModule[] swerveModules, Supplier<Pose2d> poseSupplier){
         this.kinematics = kinematics;
         this.swerveModules = swerveModules;
         this.poseSupplier = poseSupplier;
@@ -37,7 +37,7 @@ public class Drivetrain extends SubsystemBase{
 
     public static Drivetrain getInstance(){
         if(instance == null){
-            SwerveModuleIO[] swerveModules = {
+            SwerveModule[] swerveModules = {
                 new MaxSwerveModule(
                     DrivetrainConstants.frontLeftDriveMotorID,DrivetrainConstants.driveMotorConfig,
                     DrivetrainConstants.frontLeftSteerMotorID,DrivetrainConstants.steerMotorConfig

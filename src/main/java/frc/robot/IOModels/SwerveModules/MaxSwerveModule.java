@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import frc.robot.Robot;
 import frc.robot.IOModels.Motors.SparkFlexMotor;
 import frc.robot.IOModels.Motors.SparkMaxMotor;
+import frc.robot.GlobalConstants;
 
 import org.ironmaple.simulation.drivesims.SwerveModuleSimulation;
 import org.ironmaple.simulation.drivesims.configs.SwerveModuleSimulationConfig;
@@ -20,112 +21,150 @@ import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.wpilibj.RobotController;
+import edu.wpi.first.wpilibj.motorcontrol.MotorController;
 import frc.robot.IOModels.Motors.MotorIO.MotorConfig;
 
 /**
  * A swerve module class that corresponds to the prebuilt Rev swerve module
  */
-public class MaxSwerveModule implements SwerveModuleIO{
-    private static final double wheelRadius = Meters.convertFrom(1.5, Inches);
-    private static final double wheelCircumference = 2*Math.PI*wheelRadius;
-    private static final double wheelWidth = Meters.convertFrom(1, Inches);
+public class MaxSwerveModule implements SwerveModule{
+    private static final double wheelRadiusMeters = Meters.convertFrom(1.5, Inches);
+    private static final double wheelCircumferenceMeters = 2*Math.PI*wheelRadiusMeters;
+    private static final double wheelWidthMeters = Meters.convertFrom(1, Inches);
+
+    // This is the number of rotations of the steer motor / the number of rotations of the wheel
     private static final double steerRatio = 9424.0/203.0; //TODO: Confirm that this is appropriate for your team!
-    private static final double driveRatio = 1/5.08;
+    
+    // This is the number of rotations of the drive motor / the number of rotations of the wheel
+    private static final double driveRatio = 5.08/1;
     // private static final double steeringMOI = 1.0/12 * 0.079 * (3*wheelRadius*wheelRadius + wheelWidth*wheelWidth); // 1/12 * M(3R^2+L^2)
     private static final double steeringMOI = 0.01; //TODO: check value
-    private static final double drivingEncoderPositionFactor = wheelCircumference * driveRatio;
-    private static final double drivingEncoderVelocityFactor = wheelCircumference * driveRatio / 60;
+
+    //This is the number of meters a wheel covers per one radian of rotation
+    private static final double drivingEncoderMetersPerRad = wheelRadiusMeters * driveRatio;
 
     public static final MotorConfig kDefaultDriveMotorConfig = new MotorConfig()
-        .withPositionConversionFactor(drivingEncoderPositionFactor)
-        .withVelocityConversionFactor(drivingEncoderVelocityFactor)
+        .withPositionConversionFactor(driveRatio)
+        .withVelocityConversionFactor(driveRatio)
         .withIdleMode(null)
         .withPoseWrapping(false);
     
     public static final MotorConfig kDefaultSteerMotorConfig = new MotorConfig()
-        .withPositionConversionFactor(2*Math.PI)
-        .withVelocityConversionFactor(2*Math.PI/60)
+        .withPositionConversionFactor(steerRatio)
+        .withVelocityConversionFactor(steerRatio)
         .withIdleMode(null)
         .withPoseWrapping(false);
 
     private final SwerveModuleIO module;
+    private final String name;
+    private final SwerveModuleInputsAutoLogged inputs = new SwerveModuleInputsAutoLogged();
 
-    public MaxSwerveModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig){
-        if(Robot.isSimulation()){
-            this.module = new SimulatedMaxSwerveModule(drivingMotorID,driveConfig,steerMotorID,steerConfig);
-        } else {
-            this.module = new PhysicalMaxSwerveModule(drivingMotorID, driveConfig, steerMotorID, steerConfig);
+    public MaxSwerveModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig, String moduleName){
+        switch(GlobalConstants.currentMode){
+            case REAL:
+                this.module = new PhysicalMaxSwerveModule(drivingMotorID, driveConfig, steerMotorID, steerConfig);
+                break;
+            case SIM:
+                this.module = new SimulatedMaxSwerveModule(drivingMotorID,driveConfig,steerMotorID,steerConfig);
+                break;
+            case REPLAY:
+                this.module = new SwerveModuleIO(){};
+                break;
+            default:
+                this.module = new SwerveModuleIO(){};
+                break;
         }
+        name = moduleName;
+    }
+    
+    public MaxSwerveModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig){
+        this(drivingMotorID,driveConfig,steerMotorID,steerConfig,"Module_DriveID_"+drivingMotorID+"_SteerID_"+steerMotorID);
     }
 
-    private MaxSwerveModule(SwerveModuleIO module){
+    private MaxSwerveModule(SwerveModuleIO module, String name){
+        this.name = name;
         this.module = module;
     }
     
     public static MaxSwerveModule getSimulatedModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig){
-        return new MaxSwerveModule(new SimulatedMaxSwerveModule(drivingMotorID,driveConfig,steerMotorID,steerConfig));
+        String name = "Module_DriveID_"+drivingMotorID+"_SteerID_"+steerMotorID;
+        return new MaxSwerveModule(new SimulatedMaxSwerveModule(drivingMotorID,driveConfig,steerMotorID,steerConfig),name);
     }
 
     public static MaxSwerveModule getPhysicalModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig){
-        return new MaxSwerveModule(new PhysicalMaxSwerveModule(drivingMotorID, driveConfig, steerMotorID, steerConfig));
+        String name = "Module_DriveID_"+drivingMotorID+"_SteerID_"+steerMotorID;
+        return new MaxSwerveModule(new PhysicalMaxSwerveModule(drivingMotorID, driveConfig, steerMotorID, steerConfig),name);
+    }
+    
+    public static MaxSwerveModule getSimulatedModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig, String moduleName){
+        return new MaxSwerveModule(new SimulatedMaxSwerveModule(drivingMotorID,driveConfig,steerMotorID,steerConfig),moduleName);
+    }
+
+    public static MaxSwerveModule getPhysicalModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig, String moduleName){
+        return new MaxSwerveModule(new PhysicalMaxSwerveModule(drivingMotorID, driveConfig, steerMotorID, steerConfig), moduleName);
     }
 
     @Override
     public void setSwerveState(SwerveModuleState state){
-        this.module.setSwerveState(state);
+        Rotation2d currentAngle = new Rotation2d(inputs.steerPositionRad);
+        state.optimize(currentAngle); 
+        state.speedMetersPerSecond*=state.angle.minus(currentAngle).getCos();
+
+        this.module.setDriveVelocity(state.speedMetersPerSecond / wheelRadiusMeters);
+        this.module.setSteerRotation(state.angle.getRadians());
+
+        Logger.recordOutput("Drivetrain/"+name+"/TargetState", state);
     }
 
     @Override
     public void update(){
-        this.module.update();
+        this.module.updateInputs(inputs);
+        Logger.processInputs("Drivetrain/"+name, inputs);
     }
 
     @Override
     public SwerveModuleState getSwerveModuleState(){
-        return this.module.getSwerveModuleState();
+        return new SwerveModuleState(inputs.driveVelocityRadPerSec,Rotation2d.fromRadians(inputs.steerPositionRad));
     }  
 
     @Override
     public SwerveModulePosition getSwerveModulePosition(){
-        return this.module.getSwerveModulePosition();
+        return new SwerveModulePosition(inputs.drivePositionRad,Rotation2d.fromRadians(inputs.steerPositionRad));
     }
 
     private static class PhysicalMaxSwerveModule implements SwerveModuleIO{
-        private SparkFlexMotor drivingMotor;
-        private SparkMaxMotor steerMotor;
+        private final SparkFlexMotor drivingMotor;
+        private final SparkMaxMotor steerMotor;
         public PhysicalMaxSwerveModule(int drivingMotorID, MotorConfig driveConfig, int steerMotorID, MotorConfig steerConfig){
             drivingMotor = new SparkFlexMotor(drivingMotorID, driveConfig);
             steerMotor = new SparkMaxMotor(steerMotorID, steerConfig);
         }
 
         @Override
-        public void setSwerveState(SwerveModuleState state){
-            // Cosine compensation
-            Rotation2d currentAngle = new Rotation2d(steerMotor.getPosition());
-            state.optimize(currentAngle); 
-            state.speedMetersPerSecond*=state.angle.minus(currentAngle).getCos();
-
-            steerMotor.setPositionPID(state.angle.getRadians());
-            drivingMotor.setVelocityPID(state.speedMetersPerSecond);
+        public void setDriveVelocity(double velRadPerSec) {
+            drivingMotor.setVelocityPID(velRadPerSec);
         }
 
         @Override
-        public void update(){}
-
-        @Override
-        public SwerveModuleState getSwerveModuleState(){
-            return new SwerveModuleState(drivingMotor.getVelocity(), new Rotation2d(steerMotor.getPosition()));
+        public void setSteerRotation(double rotRad) {
+            steerMotor.setPositionPID(rotRad);
         }
 
         @Override
-        public SwerveModulePosition getSwerveModulePosition(){
-            return new SwerveModulePosition(drivingMotor.getPosition(), new Rotation2d(steerMotor.getPosition()));
+        public void updateInputs(SwerveModuleInputs inputs){
+            inputs.driveVelocityRadPerSec = drivingMotor.getVelocityRadPerSec();
+            inputs.drivePositionRad = drivingMotor.getPositionRad();
+            inputs.driveAppliedVolts = drivingMotor.getVoltageVolts();
+
+            inputs.steerVelocityRadPerSec = steerMotor.getVelocityRadPerSec();
+            inputs.steerPositionRad = steerMotor.getPositionRad();
+            inputs.steerAppliedVolts = steerMotor.getVoltageVolts();
         }
     }
 
     public static class SimulatedMaxSwerveModuleGetter implements Supplier<SwerveModuleSimulation>{
         private final SwerveModuleIO module;
-        public SimulatedMaxSwerveModuleGetter(SwerveModuleIO module){
+        public SimulatedMaxSwerveModuleGetter(SwerveModule module){
             if(module instanceof MaxSwerveModule){
                 this.module = ((MaxSwerveModule)module).module;
             } else {
@@ -157,18 +196,18 @@ public class MaxSwerveModule implements SwerveModuleIO{
             moduleSimulation = new SwerveModuleSimulation(new SwerveModuleSimulationConfig(
                 DCMotor.getNeoVortex(1),
                 DCMotor.getNeo550(1),
-                1/driveRatio, 
-                steerRatio,
+                driveConfig.velocityConversionFactor, 
+                steerConfig.positionConversionFactor,
                 Volts.of(0.1), 
                 Volts.of(0.1), 
-                Meters.of(wheelRadius),
+                Meters.of(wheelRadiusMeters),
                 KilogramSquareMeters.of(steeringMOI),
                 1.6
             ));
-            driveMotor = moduleSimulation.useGenericControllerForSteer().withCurrentLimit(Amps.of(steerConfig.currentLimit));
-            steerMotor = moduleSimulation.useGenericMotorControllerForDrive().withCurrentLimit(Amps.of(driveConfig.currentLimit));
+            steerMotor = moduleSimulation.useGenericControllerForSteer().withCurrentLimit(Amps.of(steerConfig.currentLimit));
+            driveMotor = moduleSimulation.useGenericMotorControllerForDrive().withCurrentLimit(Amps.of(driveConfig.currentLimit));
             driveController = new PIDController(driveConfig.kPIDVel[0], driveConfig.kPIDVel[1], driveConfig.kPIDVel[2]);
-            steerController = new PIDController(steerConfig.kPIDVel[0], steerConfig.kPIDVel[1], steerConfig.kPIDVel[2]);
+            steerController = new PIDController(steerConfig.kPIDPos[0], steerConfig.kPIDPos[1], steerConfig.kPIDPos[2]);
             steerController.enableContinuousInput(-Math.PI, Math.PI);
             this.driveConfig = driveConfig;
             this.steerConfig = steerConfig;
@@ -180,41 +219,37 @@ public class MaxSwerveModule implements SwerveModuleIO{
         }
 
         @Override
-        public void setSwerveState(SwerveModuleState state){
-            Rotation2d currentAngle = new Rotation2d(moduleSimulation.getSteerAbsoluteAngle());
-            state.optimize(currentAngle); 
-            state.speedMetersPerSecond*=state.angle.minus(currentAngle).getCos();
-
-            steerController.setSetpoint(state.angle.getRadians());
-            driveController.setSetpoint(state.speedMetersPerSecond);
-            // System.out.println(state.speedMetersPerSecond);
+        public void setDriveVelocity(double velRadPerSec) {
+            driveController.setSetpoint(velRadPerSec);
         }
+
         @Override
-        public void update(){
-            SwerveModuleState state = getSwerveModuleState();
-            
+        public void setSteerRotation(double rotRad) {
+            steerController.setSetpoint(rotRad);
+        }
+
+        @Override
+        public void updateInputs(SwerveModuleInputs inputs){            
             double curDriveSpeed = moduleSimulation.getDriveWheelFinalSpeed().in(RadiansPerSecond);
-            double driveSignal = Math.signum(curDriveSpeed)*driveConfig.kPIDVel[3]+curDriveSpeed*driveConfig.kPIDVel[4]+driveController.calculate(state.speedMetersPerSecond);
+            double driveSignal = Math.signum(curDriveSpeed)*driveConfig.kPIDVel[3]+curDriveSpeed*driveConfig.kPIDVel[4]+driveController.calculate(curDriveSpeed);
             driveSignal = MathUtil.clamp(driveSignal,-1,1);
-            driveMotor.requestVoltage(Volts.of(driveSignal*RobotController.getBatteryVoltage()));
+            double driveVoltage = driveSignal*RobotController.getBatteryVoltage();
+            driveMotor.requestVoltage(Volts.of(driveVoltage));
 
             double curSteerSpeed = moduleSimulation.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
-            double steerSignal = Math.signum(curSteerSpeed)*steerConfig.kPIDPos[3]+curDriveSpeed*steerConfig.kPIDVel[4]+steerController.calculate(state.angle.getRadians());
+            double curSteerAngle = moduleSimulation.getSteerAbsoluteAngle().in(Radians);
+            double steerSignal = Math.signum(curSteerSpeed)*steerConfig.kPIDPos[3]+curDriveSpeed*steerConfig.kPIDPos[4]+steerController.calculate(curSteerAngle);
             steerSignal = MathUtil.clamp(steerSignal,-1,1);
-            steerMotor.requestVoltage(Volts.of(steerSignal*RobotController.getBatteryVoltage()));
+            double steerVoltage = steerSignal*RobotController.getBatteryVoltage();
+            steerMotor.requestVoltage(Volts.of(steerVoltage));
 
-            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/"+driveConfig.name+"/Raw",driveSignal);
-            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/"+steerConfig.name+"/Raw",steerSignal);
-            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/"+driveConfig.name+"/AppliedVoltage",driveMotor.getAppliedVoltage());
-            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/"+steerConfig.name+"/AppliedVoltage",steerMotor.getAppliedVoltage());
-        }
-
-        public SwerveModuleState getSwerveModuleState(){
-            return moduleSimulation.getCurrentState();
-        }
-
-        public SwerveModulePosition getSwerveModulePosition(){
-            return new SwerveModulePosition(moduleSimulation.getDriveWheelFinalPosition().in(Radians)*drivingEncoderPositionFactor,new Rotation2d(moduleSimulation.getSteerAbsoluteAngle()));
+            inputs.driveVelocityRadPerSec = moduleSimulation.getDriveWheelFinalSpeed().in(RadiansPerSecond);
+            inputs.drivePositionRad = moduleSimulation.getDriveWheelFinalPosition().in(Radians);
+            inputs.driveAppliedVolts = driveVoltage;
+            
+            inputs.steerVelocityRadPerSec = moduleSimulation.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
+            inputs.steerPositionRad = moduleSimulation.getSteerAbsoluteAngle().in(Radians);
+            inputs.steerAppliedVolts = steerVoltage;
         }
     }
 }

@@ -39,19 +39,18 @@ public class Robot extends LoggedRobot {
         Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
         Logger.recordMetadata("GitLastCommitTime", BuildConstants.GIT_DATE);
 
-        boolean replay = false;
-        
-        if(isReal()){
-            Logger.addDataReceiver(new NT4Publisher());
-        } else {
-            if(replay){
+        switch(GlobalConstants.currentMode){
+            case REAL:
+                Logger.addDataReceiver(new NT4Publisher());
+                break;
+            case SIM:
+                Logger.addDataReceiver(new NT4Publisher());
+                break;
+            case REPLAY:
                 setUseTiming(false); // Run as fast as possible
                 String logPath = LogFileUtil.findReplayLog(); // Pull the replay log from AdvantageScope (or prompt the user)
                 Logger.setReplaySource(new WPILOGReader(logPath)); // Read replay log
                 Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim"))); // Save outputs to a new log
-            } else {
-                Logger.addDataReceiver(new NT4Publisher());
-            }
         }
         
         Logger.start();
