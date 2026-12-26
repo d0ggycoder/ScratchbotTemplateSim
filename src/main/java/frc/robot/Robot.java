@@ -83,7 +83,7 @@ public class Robot extends LoggedRobot {
     @Override
     public void autonomousInit() {
         CommandScheduler.getInstance().schedule(new GoToPoint(
-            new Pose2d(2,2,Rotation2d.kZero),
+            new Pose2d(-2,-2,Rotation2d.kZero),
             PositionComponent.getInstance()::getPose2d,
             Drivetrain.getInstance()::getChassisSpeeds
         ));

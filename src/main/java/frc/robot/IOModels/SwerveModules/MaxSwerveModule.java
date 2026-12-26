@@ -124,12 +124,12 @@ public class MaxSwerveModule implements SwerveModule{
 
     @Override
     public SwerveModuleState getSwerveModuleState(){
-        return new SwerveModuleState(inputs.driveVelocityRadPerSec,Rotation2d.fromRadians(inputs.steerPositionRad));
+        return new SwerveModuleState(inputs.driveVelocityRadPerSec*wheelRadiusMeters,Rotation2d.fromRadians(inputs.steerPositionRad));
     }  
 
     @Override
     public SwerveModulePosition getSwerveModulePosition(){
-        return new SwerveModulePosition(inputs.drivePositionRad,Rotation2d.fromRadians(inputs.steerPositionRad));
+        return new SwerveModulePosition(inputs.drivePositionRad*wheelRadiusMeters,Rotation2d.fromRadians(inputs.steerPositionRad));
     }
 
     private static class PhysicalMaxSwerveModule implements SwerveModuleIO{

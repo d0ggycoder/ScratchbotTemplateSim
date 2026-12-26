@@ -79,7 +79,6 @@ public class Drivetrain extends SubsystemBase{
     public void periodic() {
         for(int i=0;i<swerveModules.length;i++){
             swerveModules[i].update();
-            Logger.recordOutput("Drivetrain/Outputs/SwerveModules/Module"+i,swerveModules[i].getSwerveModuleState());
         }
     }
 
