@@ -7,8 +7,9 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.units.measure.Mass;
-import frc.robot.IOModels.Motors.MotorIO.MotorConfig;
+import frc.robot.IOModels.Motors.Motor.MotorConfig;
 import frc.robot.IOModels.SwerveModules.MaxSwerveModule;
+import frc.robot.Utilities.PIDGains;
 
 // TODO: Change/update these values for you team!
 public class DrivetrainConstants {
@@ -16,20 +17,22 @@ public class DrivetrainConstants {
     public static final double steerPositionI = 0;
     public static final double steerPositionD = 0.02;
 
+    public static final PIDGains steerPID = PIDGains.kZero
+        .withP(steerPositionP)
+        .withI(steerPositionI)
+        .withD(steerPositionD);
+
     public static final double driveVelocityP = 0.8;
     public static final double driveVelocityI = 0;
     public static final double driveVelocityD = 0.04;
 
-    public static final MotorConfig steerMotorConfig = MaxSwerveModule.kDefaultSteerMotorConfig.withPositionPID(
-        steerPositionP,
-        steerPositionI,
-        steerPositionD   
-    );
-    public static final MotorConfig driveMotorConfig = MaxSwerveModule.kDefaultDriveMotorConfig.withVelocityPID(
-        steerPositionP,
-        steerPositionI,
-        steerPositionD
-    );
+    public static final PIDGains drivePID = PIDGains.kZero
+        .withP(steerPositionP)
+        .withI(steerPositionI)
+        .withD(steerPositionD);
+
+    public static final MotorConfig steerMotorConfig = MaxSwerveModule.kDefaultSteerMotorConfig.withPositionPID(steerPID);
+    public static final MotorConfig driveMotorConfig = MaxSwerveModule.kDefaultDriveMotorConfig.withVelocityPID(drivePID);
 
     public static final int frontLeftSteerMotorID = 1;
     public static final int frontLeftDriveMotorID = 2;

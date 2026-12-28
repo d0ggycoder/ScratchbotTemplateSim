@@ -21,8 +21,7 @@ import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.motorcontrol.MotorController;
-import frc.robot.IOModels.Motors.MotorIO.MotorConfig;
+import frc.robot.IOModels.Motors.Motor.MotorConfig;
 
 /**
  * A swerve module class that corresponds to the prebuilt Rev swerve module
@@ -43,13 +42,13 @@ public class MaxSwerveModule implements SwerveModule{
     //This is the number of meters a wheel covers per one radian of rotation
     private static final double drivingEncoderMetersPerRad = wheelRadiusMeters * driveRatio;
 
-    public static final MotorConfig kDefaultDriveMotorConfig = new MotorConfig()
+    public static final MotorConfig kDefaultDriveMotorConfig = MotorConfig.defaultConfig
         .withPositionConversionFactor(driveRatio)
         .withVelocityConversionFactor(driveRatio)
         .withIdleMode(null)
         .withPoseWrapping(false);
     
-    public static final MotorConfig kDefaultSteerMotorConfig = new MotorConfig()
+    public static final MotorConfig kDefaultSteerMotorConfig = MotorConfig.defaultConfig
         .withPositionConversionFactor(steerRatio)
         .withVelocityConversionFactor(steerRatio)
         .withIdleMode(null)
@@ -206,8 +205,8 @@ public class MaxSwerveModule implements SwerveModule{
             ));
             steerMotor = moduleSimulation.useGenericControllerForSteer().withCurrentLimit(Amps.of(steerConfig.currentLimit));
             driveMotor = moduleSimulation.useGenericMotorControllerForDrive().withCurrentLimit(Amps.of(driveConfig.currentLimit));
-            driveController = new PIDController(driveConfig.kPIDVel[0], driveConfig.kPIDVel[1], driveConfig.kPIDVel[2]);
-            steerController = new PIDController(steerConfig.kPIDPos[0], steerConfig.kPIDPos[1], steerConfig.kPIDPos[2]);
+            driveController = new PIDController(driveConfig.velGains.kP, driveConfig.velGains.kI, driveConfig.velGains.kD);
+            steerController = new PIDController(steerConfig.posGains.kP, steerConfig.posGains.kI, steerConfig.posGains.kD);
             steerController.enableContinuousInput(-Math.PI, Math.PI);
             this.driveConfig = driveConfig;
             this.steerConfig = steerConfig;
@@ -231,14 +230,14 @@ public class MaxSwerveModule implements SwerveModule{
         @Override
         public void updateInputs(SwerveModuleInputs inputs){            
             double curDriveSpeed = moduleSimulation.getDriveWheelFinalSpeed().in(RadiansPerSecond);
-            double driveSignal = Math.signum(curDriveSpeed)*driveConfig.kPIDVel[3]+curDriveSpeed*driveConfig.kPIDVel[4]+driveController.calculate(curDriveSpeed);
+            double driveSignal = Math.signum(curDriveSpeed)*driveConfig.velGains.kS+curDriveSpeed*driveConfig.velGains.kV+driveController.calculate(curDriveSpeed);
             driveSignal = MathUtil.clamp(driveSignal,-1,1);
             double driveVoltage = driveSignal*RobotController.getBatteryVoltage();
             driveMotor.requestVoltage(Volts.of(driveVoltage));
 
             double curSteerSpeed = moduleSimulation.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
             double curSteerAngle = moduleSimulation.getSteerAbsoluteAngle().in(Radians);
-            double steerSignal = Math.signum(curSteerSpeed)*steerConfig.kPIDPos[3]+curDriveSpeed*steerConfig.kPIDPos[4]+steerController.calculate(curSteerAngle);
+            double steerSignal = Math.signum(curSteerSpeed)*steerConfig.posGains.kS+curDriveSpeed*steerConfig.posGains.kV+steerController.calculate(curSteerAngle);
             steerSignal = MathUtil.clamp(steerSignal,-1,1);
             double steerVoltage = steerSignal*RobotController.getBatteryVoltage();
             steerMotor.requestVoltage(Volts.of(steerVoltage));
