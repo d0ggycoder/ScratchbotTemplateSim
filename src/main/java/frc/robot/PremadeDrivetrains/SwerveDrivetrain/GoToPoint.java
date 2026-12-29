@@ -14,15 +14,17 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 
 public class GoToPoint extends Command{
-    private static final double DIST_TOLERANCE = 0.01;
-    private static final double VEL_TOLERANCE = 0.01;
+    private static final double DIST_TOLERANCE = 0.1;
+    private static final double VEL_TOLERANCE = 0.1;
+    private static final double THETA_TOLERANCE = Math.PI/12;
+    private static final double OMEGA_TOLERANCE = Math.PI/12;
 
     private final Pose2d targetPose;
     private final Supplier<Pose2d> poseSupplier;
     private final Supplier<ChassisSpeeds> speedSupplier;
 
-    private PIDController distController = new PIDController(0.2, 0, 0.005);
-    private PIDController rotationController = new PIDController(0.15, 0, 0);
+    private PIDController distController = new PIDController(0.2, 0.001, 0.005);
+    private PIDController rotationController = new PIDController(0.15, 0.001, 0);
 
     private TrapezoidProfile speedProfile = new TrapezoidProfile(
         new TrapezoidProfile.Constraints(DrivetrainConstants.maxDriveSpeed, DrivetrainConstants.maxAcceleration));
@@ -63,6 +65,11 @@ public class GoToPoint extends Command{
         return speeds.vxMetersPerSecond*speeds.vxMetersPerSecond+speeds.vyMetersPerSecond*speeds.vyMetersPerSecond;
     }
 
+    private double getOmega(){
+        ChassisSpeeds speeds = speedSupplier.get();
+        return speeds.omegaRadiansPerSecond;
+    }
+
     @Override
     public void initialize() {
         startTime = Timer.getFPGATimestamp();
@@ -87,7 +94,12 @@ public class GoToPoint extends Command{
         Logger.recordOutput("Drivetrain/GoToPoint/RotationalControl/FeedforwardMagnitude",calculatedRotationState.velocity);
         Logger.recordOutput("Drivetrain/GoToPoint/RotationalControl/TargetVelocity",targetOmega);
 
-        Drivetrain.getInstance().setSwerveStates(setVel.getX(), setVel.getY(), targetOmega, true);
+        Logger.recordOutput("Drivetrain/GoToPoint/Error/LinearVelocity",getSpeed());
+        Logger.recordOutput("Drivetrain/GoToPoint/Error/LinearDist",getDistance());
+        Logger.recordOutput("Drivetrain/GoToPoint/Error/Omega",getTheta());
+        Logger.recordOutput("Drivetrain/GoToPoint/Error/LinearVelocity",getOmega());
+
+        Drivetrain.getInstance().setSwerveStates(0, 0, targetOmega, true);
     }
 
     @Override
@@ -97,6 +109,6 @@ public class GoToPoint extends Command{
 
     @Override
     public boolean isFinished() {
-        return getSpeed() < VEL_TOLERANCE && getDistance() < DIST_TOLERANCE;
+        return getSpeed() < VEL_TOLERANCE && getDistance() < DIST_TOLERANCE && getTheta() < THETA_TOLERANCE && getOmega() < OMEGA_TOLERANCE;
     }
 }

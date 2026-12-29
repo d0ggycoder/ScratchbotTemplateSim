@@ -28,11 +28,17 @@ public class Drivetrain extends SubsystemBase{
     private final SwerveModule[] swerveModules;
     private final Supplier<Pose2d> poseSupplier;
     private SwerveDriveSimulation sim;
+
+    private final DrivetrainLogger realState;
+    private final DrivetrainLogger setState;
     
     private Drivetrain(SwerveDriveKinematics kinematics, SwerveModule[] swerveModules, Supplier<Pose2d> poseSupplier){
         this.kinematics = kinematics;
         this.swerveModules = swerveModules;
         this.poseSupplier = poseSupplier;
+
+        this.realState = new DrivetrainLogger("Drivetrain/RealState");
+        this.setState = new DrivetrainLogger("Drivetrain/SetState");
     }
 
     public static Drivetrain getInstance(){
@@ -68,7 +74,8 @@ public class Drivetrain extends SubsystemBase{
             new MaxSwerveModule.SimulatedMaxSwerveModuleGetter(swerveModules[2]),
             new MaxSwerveModule.SimulatedMaxSwerveModuleGetter(swerveModules[3])
         ).withGyro(new NavX2Gyro.SimualtedNavX2GyroGetter(NavX2Gyro.getDefaultGyro(NavXComType.kMXP_SPI)))
-        .withCustomModuleTranslations(DrivetrainConstants.swerveModulePositions)
+        .withTrackLengthTrackWidth(DrivetrainConstants.trackLength, DrivetrainConstants.trackWidth)
+        // .withCustomModuleTranslations(DrivetrainConstants.swerveModulePositions)
         .withBumperSize(DrivetrainConstants.bumperLength, DrivetrainConstants.bumperWidth)
         .withRobotMass(DrivetrainConstants.robotMass);
         sim = new SwerveDriveSimulation(config, Pose2d.kZero);
@@ -80,6 +87,14 @@ public class Drivetrain extends SubsystemBase{
         for(int i=0;i<swerveModules.length;i++){
             swerveModules[i].update();
         }
+        realState.updateDrivetrain(new SwerveModuleState[]{
+            swerveModules[0].getSwerveModuleState(),
+            swerveModules[1].getSwerveModuleState(),
+            swerveModules[2].getSwerveModuleState(),
+            swerveModules[3].getSwerveModuleState()},
+            poseSupplier.get().getRotation()
+        );
+        Logger.recordOutput("RealChassisSpeeds",getChassisSpeeds());
     }
 
     public void setSwerveStates(double vx, double vy, double vomega, boolean fieldRelative){
@@ -94,8 +109,13 @@ public class Drivetrain extends SubsystemBase{
             fieldRelative ? ChassisSpeeds.fromFieldRelativeSpeeds(vx, vy, vomega, poseSupplier.get().getRotation()) 
             : new ChassisSpeeds(vx,vy,vomega);
 
+
         Logger.recordOutput("Drivetrain/Inputs/RequestedSpeeds",requestedSpeeds);
         SwerveModuleState[] requestedStates = kinematics.toSwerveModuleStates(requestedSpeeds);
+        SwerveDriveKinematics.desaturateWheelSpeeds(requestedStates, DrivetrainConstants.maxDriveSpeed);
+
+        setState.updateDrivetrain(requestedStates,poseSupplier.get().getRotation());
+
         for(int i=0;i<swerveModules.length;i++){
             Logger.recordOutput("Drivetrain/Inputs/SwerveModules/Module"+i,requestedStates[i]);
             swerveModules[i].setSwerveState(requestedStates[i]);

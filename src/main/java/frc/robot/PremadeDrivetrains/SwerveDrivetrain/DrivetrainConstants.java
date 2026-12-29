@@ -1,6 +1,7 @@
 package frc.robot.PremadeDrivetrains.SwerveDrivetrain;
 
 import static edu.wpi.first.units.Units.Inches;
+import static edu.wpi.first.units.Units.Meters;
 import static edu.wpi.first.units.Units.Pounds;
 
 import edu.wpi.first.math.geometry.Translation2d;
@@ -22,14 +23,16 @@ public class DrivetrainConstants {
         .withI(steerPositionI)
         .withD(steerPositionD);
 
-    public static final double driveVelocityP = 0.8;
+    public static final double driveVelocityP = 0.03;
     public static final double driveVelocityI = 0;
-    public static final double driveVelocityD = 0.04;
+    public static final double driveVelocityD = 0;
+    public static final double driveVelocityV = 0.003;
 
     public static final PIDGains drivePID = PIDGains.kZero
-        .withP(steerPositionP)
-        .withI(steerPositionI)
-        .withD(steerPositionD);
+        .withP(driveVelocityP)
+        .withI(driveVelocityI)
+        .withD(driveVelocityD)
+        .withV(driveVelocityV);
 
     public static final MotorConfig steerMotorConfig = MaxSwerveModule.kDefaultSteerMotorConfig.withPositionPID(steerPID);
     public static final MotorConfig driveMotorConfig = MaxSwerveModule.kDefaultDriveMotorConfig.withVelocityPID(drivePID);
@@ -54,16 +57,19 @@ public class DrivetrainConstants {
         swerveModulePositions
     );
 
+    public static final Distance trackWidth = Meters.of(frontLeftLocation.getY()-frontRightLocation.getY());
+    public static final Distance trackLength = Meters.of(frontLeftLocation.getX()-backLeftLocation.getX());
+
     public static final Mass robotMass = Pounds.of(120);
     public static final Distance bumperWidth = Inches.of(24);
     public static final Distance bumperLength = Inches.of(24); 
 
-    public static final double maxDriveSpeed = 10;
-    public static final double maxTurnSpeed = 3*Math.PI;
+    public static final double maxDriveSpeed = 5;
+    public static final double maxTurnSpeed = 2*Math.PI;
 
-    public static final double defaultDriveSpeed = 8;
+    public static final double defaultDriveSpeed = 5;
     public static final double defaultTurnSpeed = 2*Math.PI;
 
     public static final double maxAcceleration = 5;
-    public static final double maxTurnAcceleration = Math.PI;
+    public static final double maxTurnAcceleration = 2*Math.PI;
 }

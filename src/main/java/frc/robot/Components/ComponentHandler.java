@@ -2,7 +2,7 @@ package frc.robot.Components;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.math.geometry.Pose2d;
+import frc.robot.GlobalConstants;
 import frc.robot.PremadeDrivetrains.SwerveDrivetrain.Drivetrain;
 import frc.robot.PremadeDrivetrains.SwerveDrivetrain.DrivetrainConstants;
 
@@ -12,7 +12,7 @@ public class ComponentHandler {
             DrivetrainConstants.kinematics,
             Drivetrain.getInstance()::getSwerveModulePositions,
             Drivetrain.getInstance()::getSwerveModuleStates, 
-            Pose2d.kZero
+            GlobalConstants.startPosition.startingPose
         );
     }
 

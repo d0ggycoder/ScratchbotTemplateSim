@@ -230,14 +230,19 @@ public class MaxSwerveModule implements SwerveModule{
         @Override
         public void updateInputs(SwerveModuleInputs inputs){            
             double curDriveSpeed = moduleSimulation.getDriveWheelFinalSpeed().in(RadiansPerSecond);
-            double driveSignal = Math.signum(curDriveSpeed)*driveConfig.velGains.kS+curDriveSpeed*driveConfig.velGains.kV+driveController.calculate(curDriveSpeed);
+            double driveSignalClosedLoop = driveController.calculate(curDriveSpeed); 
+            double driveSignal = Math.signum(driveSignalClosedLoop)*driveConfig.velGains.kS
+                +driveSignalClosedLoop*driveConfig.velGains.kV
+                +driveSignalClosedLoop;
             driveSignal = MathUtil.clamp(driveSignal,-1,1);
             double driveVoltage = driveSignal*RobotController.getBatteryVoltage();
             driveMotor.requestVoltage(Volts.of(driveVoltage));
-
-            double curSteerSpeed = moduleSimulation.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
-            double curSteerAngle = moduleSimulation.getSteerAbsoluteAngle().in(Radians);
-            double steerSignal = Math.signum(curSteerSpeed)*steerConfig.posGains.kS+curDriveSpeed*steerConfig.posGains.kV+steerController.calculate(curSteerAngle);
+            
+            double curSteerAngle = MathUtil.angleModulus(moduleSimulation.getSteerAbsoluteAngle().in(Radians));
+            double steerSignalClosedLoop = steerController.calculate(curSteerAngle);
+            double steerSignal = Math.signum(steerSignalClosedLoop)*steerConfig.posGains.kS
+                +steerSignalClosedLoop*steerConfig.posGains.kV
+                +steerSignalClosedLoop;
             steerSignal = MathUtil.clamp(steerSignal,-1,1);
             double steerVoltage = steerSignal*RobotController.getBatteryVoltage();
             steerMotor.requestVoltage(Volts.of(steerVoltage));
@@ -245,10 +250,12 @@ public class MaxSwerveModule implements SwerveModule{
             inputs.driveVelocityRadPerSec = moduleSimulation.getDriveWheelFinalSpeed().in(RadiansPerSecond);
             inputs.drivePositionRad = moduleSimulation.getDriveWheelFinalPosition().in(Radians);
             inputs.driveAppliedVolts = driveVoltage;
+            inputs.driveCurrentAmps = moduleSimulation.getDriveMotorSupplyCurrent().in(Amps);
             
             inputs.steerVelocityRadPerSec = moduleSimulation.getSteerAbsoluteEncoderSpeed().in(RadiansPerSecond);
             inputs.steerPositionRad = moduleSimulation.getSteerAbsoluteAngle().in(Radians);
             inputs.steerAppliedVolts = steerVoltage;
+            inputs.steerCurrentAmps = moduleSimulation.getSteerMotorSupplyCurrent().in(Amps);
         }
     }
 }

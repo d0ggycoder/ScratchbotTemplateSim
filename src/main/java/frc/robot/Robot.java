@@ -5,7 +5,6 @@
 package frc.robot;
 
 import org.ironmaple.simulation.SimulatedArena;
-import org.ironmaple.simulation.motorsims.SimulatedBattery;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -13,13 +12,11 @@ import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.Components.ComponentHandler;
-import frc.robot.Components.PositionComponent;
 import frc.robot.PremadeDrivetrains.SwerveDrivetrain.Drivetrain;
+import frc.robot.PremadeDrivetrains.SwerveDrivetrain.DrivetrainConstants;
 import frc.robot.PremadeDrivetrains.SwerveDrivetrain.GoToPoint;
 import frc.robot.PremadeDrivetrains.SwerveDrivetrain.DriveVelocity;
 import frc.robot.Scratchbot.Scratchbot;
@@ -82,11 +79,7 @@ public class Robot extends LoggedRobot {
 
     @Override
     public void autonomousInit() {
-        CommandScheduler.getInstance().schedule(new GoToPoint(
-            new Pose2d(-2,-2,Rotation2d.kZero),
-            PositionComponent.getInstance()::getPose2d,
-            Drivetrain.getInstance()::getChassisSpeeds
-        ));
+        CommandScheduler.getInstance().schedule(new DriveVelocity(()->5.0, ()->0.0, ()->0.0, false));
     }
 
     @Override

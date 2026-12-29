@@ -3,6 +3,7 @@ package frc.robot.IOModels.Gyros;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
+import org.ironmaple.simulation.drivesims.COTS;
 import org.ironmaple.simulation.drivesims.GyroSimulation;
 
 import com.studica.frc.AHRS;
@@ -110,7 +111,7 @@ public class NavX2Gyro implements GyroIO{
         private final GyroSimulation gyro;
 
         public SimulatedNavX2Gyro(NavXComType comType){
-            gyro = new GyroSimulation(0, 0);
+            gyro = COTS.ofNav2X().get();
         }
 
         @Override
