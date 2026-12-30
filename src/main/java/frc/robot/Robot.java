@@ -5,6 +5,7 @@
 package frc.robot;
 
 import org.ironmaple.simulation.SimulatedArena;
+import org.ironmaple.simulation.seasonspecific.evergreen.ArenaEvergreen;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -13,17 +14,18 @@ import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 import edu.wpi.first.wpilibj.XboxController;
+import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.Components.ComponentHandler;
 import frc.robot.PremadeDrivetrains.SwerveDrivetrain.Drivetrain;
 import frc.robot.PremadeDrivetrains.SwerveDrivetrain.DrivetrainConstants;
-import frc.robot.PremadeDrivetrains.SwerveDrivetrain.GoToPoint;
 import frc.robot.PremadeDrivetrains.SwerveDrivetrain.DriveVelocity;
 import frc.robot.Scratchbot.Scratchbot;
 
 public class Robot extends LoggedRobot {
     public static Robot instance;
     public static XboxController controller = new XboxController(0);
+    private Command autoCommand;
 
     @Override
     public void robotInit(){ 
@@ -54,9 +56,9 @@ public class Robot extends LoggedRobot {
 
         ComponentHandler.initialize();
         Drivetrain.getInstance().setDefaultCommand(new DriveVelocity(
-            controller::getLeftX,
-            controller::getLeftY,
-            controller::getRightX
+            ()->-controller.getLeftY()*DrivetrainConstants.defaultDriveSpeed,
+            ()->-controller.getLeftX()*DrivetrainConstants.defaultDriveSpeed,
+            ()->-controller.getRawAxis(2)*DrivetrainConstants.defaultTurnSpeed // normal getRightX isn't working for some reason
         ));
     }
 
@@ -79,11 +81,20 @@ public class Robot extends LoggedRobot {
 
     @Override
     public void autonomousInit() {
-        CommandScheduler.getInstance().schedule(new DriveVelocity(()->5.0, ()->0.0, ()->0.0, false));
+        // autoCommand = new DriveVelocity(()->5.0, ()->0.0, ()->0.0, false);
+        if(autoCommand != null){
+            CommandScheduler.getInstance().schedule(autoCommand);
+        }
     }
 
     @Override
-    public void autonomousPeriodic() {
+    public void autonomousPeriodic() {}
+
+    @Override
+    public void autonomousExit() {
+        if(autoCommand!=null && CommandScheduler.getInstance().isScheduled(autoCommand)){
+            CommandScheduler.getInstance().cancel(autoCommand);
+        }
     }
     @Override
     public void testInit() {
@@ -101,7 +112,8 @@ public class Robot extends LoggedRobot {
 
     @Override
     public void simulationInit() {
-
+        SimulatedArena.overrideInstance(new ArenaEvergreen(false));
+        Drivetrain.getInstance().setupSimulation();
     }
 
     @Override

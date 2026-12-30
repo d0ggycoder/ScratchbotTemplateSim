@@ -23,9 +23,9 @@ public class DrivetrainConstants {
         .withI(steerPositionI)
         .withD(steerPositionD);
 
-    public static final double driveVelocityP = 0.03;
+    public static final double driveVelocityP = 0.3;
     public static final double driveVelocityI = 0;
-    public static final double driveVelocityD = 0;
+    public static final double driveVelocityD = 0.005;
     public static final double driveVelocityV = 0.003;
 
     public static final PIDGains drivePID = PIDGains.kZero

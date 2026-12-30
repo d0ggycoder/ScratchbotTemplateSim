@@ -237,6 +237,9 @@ public class MaxSwerveModule implements SwerveModule{
             driveSignal = MathUtil.clamp(driveSignal,-1,1);
             double driveVoltage = driveSignal*RobotController.getBatteryVoltage();
             driveMotor.requestVoltage(Volts.of(driveVoltage));
+
+            Logger.recordOutput("Drivetrain/"+this.driveConfig.name+"/SetVoltage",driveVoltage);
+            Logger.recordOutput("Drivetrain/"+this.driveConfig.name+"/SetSignal",driveSignal);
             
             double curSteerAngle = MathUtil.angleModulus(moduleSimulation.getSteerAbsoluteAngle().in(Radians));
             double steerSignalClosedLoop = steerController.calculate(curSteerAngle);
@@ -246,6 +249,9 @@ public class MaxSwerveModule implements SwerveModule{
             steerSignal = MathUtil.clamp(steerSignal,-1,1);
             double steerVoltage = steerSignal*RobotController.getBatteryVoltage();
             steerMotor.requestVoltage(Volts.of(steerVoltage));
+
+            Logger.recordOutput("Drivetrain/"+this.steerConfig.name+"/SetVoltage",steerVoltage);
+            Logger.recordOutput("Drivetrain/"+this.steerConfig.name+"/SetSignal",steerSignal);
 
             inputs.driveVelocityRadPerSec = moduleSimulation.getDriveWheelFinalSpeed().in(RadiansPerSecond);
             inputs.drivePositionRad = moduleSimulation.getDriveWheelFinalPosition().in(Radians);

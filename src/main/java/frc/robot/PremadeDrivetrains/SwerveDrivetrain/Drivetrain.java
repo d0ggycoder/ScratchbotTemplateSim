@@ -15,8 +15,9 @@ import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.Robot;
+import frc.robot.GlobalConstants;
 import frc.robot.Components.PositionComponent;
+import frc.robot.GlobalConstants.RobotMode;
 import frc.robot.IOModels.Gyros.NavX2Gyro;
 import frc.robot.IOModels.SwerveModules.MaxSwerveModule;
 import frc.robot.IOModels.SwerveModules.SwerveModule;
@@ -59,14 +60,11 @@ public class Drivetrain extends SubsystemBase{
                 )
             };
             instance = new Drivetrain(DrivetrainConstants.kinematics, swerveModules, PositionComponent.getInstance()::getPose2d);
-            if(Robot.isSimulation()){
-                instance.setupSimulation();
-            }
         }
         return instance;
     }
 
-    private void setupSimulation(){
+    public void setupSimulation(){
         @SuppressWarnings("unchecked")
         final DriveTrainSimulationConfig config = DriveTrainSimulationConfig.Default().withSwerveModules(
             new MaxSwerveModule.SimulatedMaxSwerveModuleGetter(swerveModules[0]),
@@ -80,6 +78,7 @@ public class Drivetrain extends SubsystemBase{
         .withRobotMass(DrivetrainConstants.robotMass);
         sim = new SwerveDriveSimulation(config, Pose2d.kZero);
         SimulatedArena.getInstance().addDriveTrainSimulation(sim);
+        sim.setSimulationWorldPose(GlobalConstants.startPosition.startingPose);
     }
 
     @Override
@@ -95,6 +94,9 @@ public class Drivetrain extends SubsystemBase{
             poseSupplier.get().getRotation()
         );
         Logger.recordOutput("RealChassisSpeeds",getChassisSpeeds());
+        if(GlobalConstants.currentMode == RobotMode.SIM){
+            Logger.recordOutput("SimulationRealPose",sim.getSimulatedDriveTrainPose());
+        }
     }
 
     public void setSwerveStates(double vx, double vy, double vomega, boolean fieldRelative){
